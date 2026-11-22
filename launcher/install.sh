@@ -9,7 +9,7 @@
 # 本服务只提供前台窗口模式，不设置开机自启。
 
 set -u
-DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 APP_ID="cn-desktop-bridge"
 TITLE="国产桌面 AI 桥接器"
 
@@ -33,6 +33,7 @@ chmod +x "$DIR"/*.sh 2>/dev/null || true
 chmod +x "$DIR/bridge_server.py" 2>/dev/null || true
 
 # 2. 检查 Python
+# shellcheck source=/dev/null
 . "$DIR/_find_python.sh"
 if PY=$(find_python); then
     echo "Python  ：$PY（$("$PY" -V 2>&1)）"

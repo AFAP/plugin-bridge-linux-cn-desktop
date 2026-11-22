@@ -8,7 +8,7 @@
 # 服务是前台窗口程序，卸载前请先在运行它的窗口里按 Ctrl+C 停止。
 
 set -u
-DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 APP_ID="cn-desktop-bridge"
 PURGE=0
 

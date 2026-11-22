@@ -350,12 +350,17 @@ class TestSessions(HttpBase):
     def test_create_and_read_session(self):
         status, body = self.h.post("/sessions", {"shell": "sh", "cols": 100, "rows": 30})
         self.assertEqual(status, 200, body)
-        session_id = body["id"]
+        session_id = body.get("id")
+        self.assertTrue(session_id, body)
         try:
-            self.h.post("/sessions/{0}/write".format(session_id), {"data": "echo session-hello\n"})
-            time.sleep(0.6)
+            write_status, write_body = self.h.post(
+                "/sessions/{0}/write".format(session_id), {"data": "echo session-hello\n"}
+            )
+            self.assertEqual(write_status, 200, write_body)
+            time.sleep(0.8)
             status, read = self.h.get("/sessions/{0}/read?cursor=0".format(session_id))
-            self.assertEqual(status, 200)
+            listing = self.h.get("/sessions")[1]
+            self.assertEqual(status, 200, {"id": session_id, "read": read, "sessions": listing})
             self.assertIn("session-hello", read["data"])
         finally:
             self.h.delete("/sessions/{0}".format(session_id))

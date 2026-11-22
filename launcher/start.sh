@@ -8,9 +8,10 @@
 # 这是一个前台窗口程序：关闭窗口或按 Ctrl+C 即停止服务，没有后台模式。
 
 set -u
-DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 cd "$DIR" || exit 1
 
+# shellcheck source=/dev/null
 . "$DIR/_find_python.sh"
 
 warn_no_terminal
