@@ -41,7 +41,8 @@ jobs:
           set -e
           tar -tzf dist/cn-desktop-bridge-*.tar.gz | head -40
           test -f dist/cn-desktop-bridge-*.tar.gz
-          tar -tzf dist/cn-desktop-bridge-*.tar.gz | grep -q "cn-desktop-bridge/start.sh"
+          tar -tzf dist/cn-desktop-bridge-*.tar.gz | grep -q "/start.sh$"
+          tar -tzf dist/cn-desktop-bridge-*.tar.gz | grep -q "/bridge_server.py$"
 
   test-windows:
     name: Test on Windows (client + HTTP layer)
