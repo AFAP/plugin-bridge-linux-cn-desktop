@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{NAME}} · 国产桌面 AI 桥接器</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel-2:#1c232c; --line:#2a323d;
+    --text:#e6edf3; --muted:#8b98a8; --accent:#4cc2ff; --ok:#3fb950; --warn:#d29922; --err:#f85149;
+    --mono:"Cascadia Mono","JetBrains Mono",Consolas,"Noto Sans Mono CJK SC",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#1b2430 0%,var(--bg) 55%);color:var(--text);
+       font:14px/1.6 -apple-system,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;min-height:100vh}
+  header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.5px}
+  .tag{font:12px/1 var(--mono);padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+  .tag.on{color:var(--ok);border-color:#24512f}
+  .tag.warn{color:var(--warn);border-color:#4a3a12}
+  main{max-width:1080px;margin:0 auto;padding:20px 22px 60px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:13px;margin:0 0 12px;color:var(--muted);font-weight:600;letter-spacing:.6px}
+  .notice{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:13px}
+  .notice b{color:var(--warn);font-weight:600}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input,select,textarea,button{font:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--line);
+       border-radius:8px;padding:9px 11px;outline:none}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  button{cursor:pointer;background:#22303d;border-color:#31424f;transition:.15s}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:#123246;border-color:#1d5f83;color:#c9ecff}
+  button.primary:hover{background:#17435d;color:#fff}
+  textarea{width:100%;min-height:74px;font-family:var(--mono);resize:vertical}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;
+      background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0 0;max-height:420px;overflow:auto}
+  .muted{color:var(--muted)}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px}
+  .kv div{display:flex;gap:8px;min-width:0}
+  .kv b{color:var(--muted);font-weight:500;flex:0 0 88px}
+  .kv span{overflow-wrap:anywhere}
+  .statusline{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:8px}
+  .ok{color:var(--ok)} .err{color:var(--err)} .warn{color:var(--warn)}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tabs button{border-radius:999px;padding:7px 14px}
+  .tabs button.active{background:#123246;border-color:#1d5f83;color:#c9ecff}
+  .hidden{display:none}
+  .task{border-top:1px solid var(--line);padding:10px 0}
+  .task:first-child{border-top:none}
+  .task .t{font-weight:600}
+  .cmd{display:flex;gap:8px;align-items:center;margin:6px 0;font-family:var(--mono);font-size:12.5px}
+  .cmd code{background:#0b0f14;border:1px solid var(--line);border-radius:6px;padding:5px 8px;flex:1;overflow-wrap:anywhere}
+  .cmd .na{opacity:.45}
+  .cmd button{padding:4px 9px;font-size:12px}
+  footer{max-width:1080px;margin:0 auto;padding:0 22px 30px;color:var(--muted);font-size:12px}
+  code.inline{font-family:var(--mono);background:#0b0f14;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛰 {{NAME}}</h1>
+  <span class="tag" id="ver">v{{VERSION}}</span>
+  <span class="tag on" id="state-tag">连接中…</span>
+  <span class="tag" id="host-tag">{{HOSTNAME}}</span>
+  <span style="flex:1"></span>
+  <span class="muted" style="font-size:12px">内网调试模式 · 无鉴权 · 窗口关闭即停止</span>
+</header>
+
+<main>
+  <div class="card">
+    <div class="notice">
+      <b>⚠</b>
+      <div>
+        这个服务<b>不校验令牌</b>，只接受内网/本机来源；它等于本机的一个 shell，请只在受控内网里打开，
+        用完关闭目标机上的启动窗口。<br>
+        <span class="statusline" id="connect-status">正在连接目标机…</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="active" data-tab="overview">概览</button>
+    <button data-tab="shell">执行命令</button>
+    <button data-tab="probe">环境探测</button>
+    <button data-tab="cheatsheet">系统速查</button>
+  </div>
+
+  <section id="tab-overview">
+    <div class="card">
+      <h2>桥接器状态</h2>
+      <div class="kv" id="info-grid"><span class="muted">读取中…</span></div>
+      <pre class="hidden" id="info-raw"></pre>
+    </div>
+  </section>
+
+  <section id="tab-shell" class="hidden">
+    <div class="card">
+      <h2>执行命令（POST /exec）</h2>
+      <textarea id="command" placeholder="例如：cat /etc/os-release"></textarea>
+      <div class="row" style="margin-top:10px">
+        <label class="muted">超时 <input id="timeout" type="number" value="30" min="1" max="600" style="width:88px"></label>
+        <label class="muted"><input type="checkbox" id="login-shell"> 登录 shell（bash -lc）</label>
+        <button class="primary" id="btn-exec">执行</button>
+        <span class="statusline" id="exec-status"></span>
+      </div>
+      <pre id="exec-output" class="hidden"></pre>
+    </div>
+  </section>
+
+  <section id="tab-probe" class="hidden">
+    <div class="card">
+      <h2>环境探测（GET /probe）</h2>
+      <div class="row">
+        <button class="primary" id="btn-probe">开始探测</button>
+        <label class="muted"><input type="checkbox" id="probe-raw"> 附带原始输出</label>
+        <span class="statusline" id="probe-status"></span>
+      </div>
+      <pre id="probe-output" class="hidden"></pre>
+    </div>
+  </section>
+
+  <section id="tab-cheatsheet" class="hidden">
+    <div class="card">
+      <h2>这台机器上能用的命令（GET /cheatsheet）</h2>
+      <div class="row">
+        <button class="primary" id="btn-cheat">生成清单</button>
+        <input id="cheat-filter" placeholder="过滤关键词，例如 安装 / 防火墙" style="flex:1;min-width:200px">
+        <span class="statusline" id="cheat-status"></span>
+      </div>
+      <div id="cheat-list"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  国产桌面 AI 桥接器 v{{VERSION}} · 本页面不依赖任何外部资源，可在离线内网使用 ·
+  接口文档见仓库 <code class="inline">docs/API.md</code>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var state = { health: null, connected: false };
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+  function setStatus(id, text, cls) {
+    var node = $(id);
+    node.className = "statusline" + (cls ? " " + cls : "");
+    node.textContent = text;
+  }
+  function bytes(n) {
+    if (n === null || n === undefined) return "-";
+    var units = ["B", "KB", "MB", "GB"], i = 0, v = Number(n);
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return v.toFixed(i ? 1 : 0) + " " + units[i];
+  }
+
+  function api(path, options) {
+    options = options || {};
+    var headers = options.headers || {};
+    if (options.body && typeof options.body !== "string") {
+      headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(options.body);
+    }
+    options.headers = headers;
+    return fetch(path, options).then(function (response) {
+      return response.text().then(function (text) {
+        var data;
+        try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { ok: false, raw: text }; }
+        return { status: response.status, body: data };
+      });
+    });
+  }
+
+  function renderHealth() {
+    var health = state.health || {};
+    $("ver").textContent = "v" + (health.version || "{{VERSION}}");
+    var uptime = health.uptime_s;
+    var text = health.name || "{{HOSTNAME}}";
+    if (uptime !== undefined && uptime !== null) {
+      var mins = Math.floor(uptime / 60);
+      text += " · 已运行 " + (mins < 1 ? "<1 分钟" : mins + " 分钟");
+    }
+    $("host-tag").textContent = text;
+  }
+
+  function setConnected(ok, message) {
+    state.connected = ok;
+    var tag = $("state-tag");
+    tag.className = "tag " + (ok ? "on" : "warn");
+    tag.textContent = ok ? "运行中" : "未连接";
+    if (message) setStatus("connect-status", message, ok ? "ok" : "err");
+  }
+
+  function renderInfo(info) {
+    var grid = $("info-grid");
+    grid.innerHTML = "";
+    var pairs = [
+      ["名称", info.name], ["版本", info.version], ["主机名", info.hostname],
+      ["系统", info.os_pretty || info.os_family || "-"], ["用户", info.user + (info.is_root ? "（root）" : "")],
+      ["监听", info.listen], ["运行时长", (info.uptime_s / 60).toFixed(1) + " 分钟"],
+      ["并发上限", info.limits && info.limits.max_concurrent_commands],
+      ["默认超时", (info.limits && info.limits.default_timeout) + " 秒"],
+      ["输出上限", bytes(info.limits && info.limits.max_output_bytes)],
+      ["会话", info.features && info.features.sessions ? "可用" + (info.sessions !== undefined ? " · 当前 " + info.sessions : "") : "不可用"],
+      ["文件接口", info.features && info.features.fs ? ((info.fs_roots || []).join("  ") || "可用") : "已关闭"],
+      ["配置文件", info.config_path], ["审计日志", info.audit && info.audit.path],
+    ];
+    pairs.forEach(function (pair) {
+      var wrap = el("div");
+      wrap.appendChild(el("b", null, pair[0]));
+      wrap.appendChild(el("span", null, pair[1] === undefined || pair[1] === null ? "-" : pair[1]));
+      grid.appendChild(wrap);
+    });
+    $("info-raw").textContent = JSON.stringify(info, null, 2);
+    $("info-raw").classList.remove("hidden");
+  }
+
+  function runExec() {
+    var command = $("command").value;
+    if (!command.trim()) { setStatus("exec-status", "命令为空", "err"); return; }
+    setStatus("exec-status", "执行中…");
+    var body = { command: command, timeout: Number($("timeout").value) || 30, login: $("login-shell").checked };
+    var started = Date.now();
+    api("/exec", { method: "POST", body: body }).then(function (result) {
+      var out = $("exec-output");
+      out.classList.remove("hidden");
+      if (result.status !== 200 || !result.body.ok) {
+        out.innerHTML = "";
+        out.appendChild(el("span", "err", "HTTP " + result.status + "\n" + JSON.stringify(result.body, null, 2)));
+        setStatus("exec-status", "失败（" + (Date.now() - started) + " ms）", "err");
+        return;
+      }
+      var data = result.body;
+      var head = "退出码 " + data.exit_code + " · " + data.duration_ms + " ms · " +
+                 (data.stopped_reason || "completed") +
+                 (data.truncated ? " · 输出已截断" : "");
+      out.innerHTML = "";
+      out.appendChild(el("div", data.exit_code === 0 ? "ok" : "err", head));
+      if (data.stdout) { out.appendChild(el("div", "muted", "\n[stdout]")); out.appendChild(el("div", null, data.stdout)); }
+      if (data.stderr) { out.appendChild(el("div", "muted", "\n[stderr]")); out.appendChild(el("div", "warn", data.stderr)); }
+      setStatus("exec-status", "完成");
+    }).catch(function (err) {
+      setStatus("exec-status", "请求失败：" + err, "err");
+    });
+  }
+
+  function runProbe() {
+    setStatus("probe-status", "探测中（可能要几秒）…");
+    var url = "/probe" + ($("probe-raw").checked ? "?raw=1" : "");
+    api(url).then(function (result) {
+      var out = $("probe-output");
+      out.classList.remove("hidden");
+      out.textContent = JSON.stringify(result.body, null, 2);
+      setStatus("probe-status", result.status === 200 ? "完成" : "失败（HTTP " + result.status + "）",
+                result.status === 200 ? "ok" : "err");
+    }).catch(function (err) {
+      setStatus("probe-status", "请求失败：" + err, "err");
+    });
+  }
+
+  function renderCheatsheet(data) {
+    var list = $("cheat-list");
+    list.innerHTML = "";
+    var filter = $("cheat-filter").value.trim().toLowerCase();
+    var tasks = (data && data.tasks) || [];
+    var shown = 0;
+    tasks.forEach(function (task) {
+      var haystack = (task.title + " " + (task.keywords || []).join(" ")).toLowerCase();
+      if (filter && haystack.indexOf(filter) < 0) return;
+      shown++;
+      var block = el("div", "task");
+      block.appendChild(el("div", "t", task.title));
+      if (task.placeholders && task.placeholders.length) {
+        block.appendChild(el("div", "muted", "占位符：" + task.placeholders.join("、")));
+      }
+      (task.commands || []).forEach(function (command) {
+        var row = el("div", "cmd" + (command.available ? "" : " na"));
+        row.appendChild(el("code", null, command.cmd));
+        if (!command.available) {
+          row.appendChild(el("span", "muted", "缺少 " + (command.missing || []).join(",")));
+        } else if (command.note) {
+          row.appendChild(el("span", "muted", command.note));
+        }
+        var use = el("button", null, "填入");
+        use.addEventListener("click", function () {
+          showTab("shell");
+          $("command").value = command.cmd;
+          $("command").focus();
+        });
+        row.appendChild(use);
+        block.appendChild(row);
+      });
+      list.appendChild(block);
+    });
+    if (!shown) list.appendChild(el("div", "muted", "没有匹配的任务"));
+    setStatus("cheat-status", "系统： " + (data.family_label || "") + " · " + (data.vendor_label || "") +
+              " · " + (data.desktop_label || ""), "ok");
+  }
+
+  function runCheatsheet() {
+    setStatus("cheat-status", "生成中…");
+    api("/cheatsheet").then(function (result) {
+      if (result.status === 200 && result.body.ok) renderCheatsheet(result.body);
+      else setStatus("cheat-status", "失败（HTTP " + result.status + "）", "err");
+    }).catch(function (err) {
+      setStatus("cheat-status", "请求失败：" + err, "err");
+    });
+  }
+
+  function showTab(name) {
+    document.querySelectorAll(".tabs button").forEach(function (button) {
+      button.classList.toggle("active", button.getAttribute("data-tab") === name);
+    });
+    ["overview", "shell", "probe", "cheatsheet"].forEach(function (key) {
+      $("tab-" + key).classList.toggle("hidden", key !== name);
+    });
+  }
+
+  // 事件绑定
+  document.querySelectorAll(".tabs button").forEach(function (button) {
+    button.addEventListener("click", function () { showTab(button.getAttribute("data-tab")); });
+  });
+  $("btn-exec").addEventListener("click", runExec);
+  $("btn-probe").addEventListener("click", runProbe);
+  $("btn-cheat").addEventListener("click", runCheatsheet);
+  $("cheat-filter").addEventListener("input", function () { if ($("cheat-list").childNodes.length) runCheatsheet(); });
+  $("command").addEventListener("keydown", function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") runExec();
+  });
+
+  // 启动：无需令牌，直接连
+  api("/health").then(function (result) {
+    state.health = result.body;
+    renderHealth();
+    return api("/info");
+  }).then(function (result) {
+    if (result.status === 200 && result.body && result.body.ok) {
+      renderInfo(result.body);
+      setConnected(true, "已连接：" + (result.body.name || "") + " · 无需令牌");
+    } else {
+      setConnected(false, "服务返回异常（HTTP " + result.status + "）：" + JSON.stringify(result.body).slice(0, 300));
+    }
+  }).catch(function (err) {
+    setConnected(false, "无法访问桥接器：" + err + "（确认目标机窗口还在运行）");
+  });
+})();
+</script>
+</body>
+</html>

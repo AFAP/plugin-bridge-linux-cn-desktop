@@ -1,0 +1,10 @@
+# 运行期依赖：无。
+#
+# 目标机服务（bridge_server.py）与本机客户端（skill/cn-desktop-bridge/scripts/bridge.py）
+# 全部只使用 Python 标准库，最低支持 Python 3.6，因此 UOS / 麒麟等内网机器
+# 无需联网安装任何三方包即可直接运行。
+#
+# 开发和 CI 只需要标准库 unittest：
+#     python -m unittest discover -s tests -v
+#
+# 如果确实需要在本机做可视化调试，可自行安装 requests 等工具，但请勿加入本文件。

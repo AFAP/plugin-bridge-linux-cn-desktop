@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=国产桌面 AI 桥接器
+Name[en]=CN Desktop Bridge
+Name[zh_CN]=国产桌面 AI 桥接器
+GenericName=AI 调试桥接服务
+Comment=启动前台窗口服务（默认 8767），实时显示局域网 AI 发来的请求与执行结果
+Comment[en]=Start a foreground bridge on port 8767 that shows each incoming request live
+Exec=/bin/sh "@DIR@/start.sh"
+Path=@DIR@
+Icon=@ICON@
+Terminal=true
+Categories=Development;Utility;System;
+Keywords=ai;bridge;api;terminal;uos;kylin;信创;桥接;
+StartupNotify=false

@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-linux:
+    name: Test on Linux (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.8", "3.12"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Byte-compile all modules
+        run: python -m compileall -q bridge bridge_server.py skill tests tools
+
+      - name: Run unit and integration tests
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Build deployment bundle
+        run: python tools/pack.py --out dist
+
+      - name: Verify bundle layout
+        run: |
+          set -e
+          tar -tzf dist/cn-desktop-bridge-*.tar.gz | head -40
+          test -f dist/cn-desktop-bridge-*.tar.gz
+          tar -tzf dist/cn-desktop-bridge-*.tar.gz | grep -q "cn-desktop-bridge/start.sh"
+
+  test-windows:
+    name: Test on Windows (client + HTTP layer)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          $env:PYTHONIOENCODING = "utf-8"
+          python -m unittest discover -s tests -t . -v
+
+  shellcheck:
+    name: Lint shell scripts
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: ShellCheck launcher scripts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          shellcheck -s sh launcher/*.sh
+
+      - name: Verify no CRLF in scripts
+        run: |
+          set -e
+          if grep -rIl $'\r' launcher bridge_server.py; then
+            echo "发现 CRLF 行尾，Linux 下 shell 脚本会执行失败"
+            exit 1
+          fi
+          echo "行尾检查通过"

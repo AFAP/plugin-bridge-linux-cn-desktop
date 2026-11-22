@@ -1,0 +1,48 @@
+# 密钥与凭证（红线）
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+.credentials.yaml
+**/targets.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# Node（如后续加前端工具）
+node_modules/
+.pnpm-store/
+
+# SVN 元数据（原工作副本残留，不入 Git）
+.svn/
+
+# 构建产物（由 CI 构建并发布到 Release，不入库）
+build/
+dist/
+build.log
+*.log
+*.exe
+*.spec.bak
+
+# 本机自测产生的运行数据
+runtime/
+*.pid
+
+# 编辑器/系统
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
