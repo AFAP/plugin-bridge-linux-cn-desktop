@@ -521,6 +521,7 @@ class BridgeApp(object):
                     hint="GET /help 查看全部接口",
                 )
             ctx.action = route["name"] if route is not None else "preflight"
+            ctx.params = (route.get("params") or {}) if route is not None else {}
 
             self._check_network(ctx)
             if method == "OPTIONS":

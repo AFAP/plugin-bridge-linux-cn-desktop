@@ -370,6 +370,18 @@ class TestSessions(HttpBase):
         self.assertEqual(status, 404)
         self.assertEqual(body["error"]["code"], "session_not_found")
 
+    def test_path_params_reach_the_handler(self):
+        """路由里的 {id} 必须真的传进 handler（历史 bug：ctx.params 从未赋值）。"""
+        status, body = self.h.get("/sessions/abc123/read")
+        self.assertEqual(status, 404)
+        self.assertIn("abc123", body["error"]["message"])
+        status, body = self.h.post("/sessions/abc123/write", {"data": "x"})
+        self.assertEqual(status, 404)
+        self.assertIn("abc123", body["error"]["message"])
+        status, body = self.h.delete("/sessions/abc123")
+        self.assertEqual(status, 404)
+        self.assertIn("abc123", body["error"]["message"])
+
 
 class TestPlatformSpecific(HttpBase):
     @unittest.skipIf(not IS_WINDOWS, "在 Linux 上探测是可用功能")
