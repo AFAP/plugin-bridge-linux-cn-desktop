@@ -149,7 +149,7 @@ def as_bool(value, default=False):
 def is_lan_ip(ip_text):
     """判断是否属于内网/本机/链路本地地址。
 
-    桥接器默认只对内网地址提供服务，避免误把 shell 暴露到公网。
+    用于展示局域网地址和过滤 UDP 发现请求；HTTP 来源由 ``allowed_clients`` 另行控制。
     """
     try:
         ip = ipaddress.ip_address(str(ip_text).strip())

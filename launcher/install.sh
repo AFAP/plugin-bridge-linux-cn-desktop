@@ -32,22 +32,48 @@ echo "安装目录：$DIR"
 chmod +x "$DIR"/*.sh 2>/dev/null || true
 chmod +x "$DIR/bridge_server.py" 2>/dev/null || true
 
-# 2. 检查 Python
+# 2. 检查 Python（找到后把绝对路径固定进桌面图标，避免桌面环境的 PATH 与终端不同）
+PY=""
 # shellcheck source=/dev/null
 . "$DIR/_find_python.sh"
 if PY=$(find_python); then
     echo "Python  ：$PY（$("$PY" -V 2>&1)）"
+    echo "          （这个绝对路径会写进桌面图标，桌面启动时不再依赖 PATH）"
 else
+    PY=""
     echo "警告：没有找到 Python 3.6+，服务还无法启动。"
     echo "      Debian 系：sudo apt install -y python3"
     echo "      RPM 系  ：sudo dnf install -y python3"
 fi
 
-# 3. 生成 .desktop（把绝对路径写进去，避免相对路径在不同 DE 下失效）
+# 3. 生成 .desktop（把绝对路径和解释器都写进去，避免相对路径和 PATH 在不同 DE 下失效）
+
+# 把一个 Exec 参数写成 .desktop 要求的双引号形式：
+# 转义 \ " ` $（Exec 层）以及 %（字段代码），并补上 .desktop 值本身的反斜杠转义。
+# 这样安装目录或解释器路径里带空格时也不会被拆成多个参数。
+desktop_exec_arg() {
+    printf '"%s"' "$(printf '%s' "$1" | sed \
+        -e 's/\\/\\\\\\\\/g' \
+        -e 's/"/\\\\"/g' \
+        -e 's/`/\\\\`/g' \
+        -e 's/\$/\\\\$/g' \
+        -e 's/%/%%/g')"
+}
+
 render_desktop() {
     target="$1"
-    sed -e "s|@DIR@|$DIR|g" -e "s|@ICON@|$DIR/icon.svg|g" \
-        "$DIR/cn-desktop-bridge.desktop.in" > "$target"
+    exec_line="/bin/sh $(desktop_exec_arg "$DIR/start.sh")"
+    if [ -n "$PY" ]; then
+        exec_line="env $(desktop_exec_arg "CN_BRIDGE_PYTHON=$PY") $exec_line"
+    fi
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+            'Exec=@EXEC@') printf 'Exec=%s\n' "$exec_line" ;;
+            'Path=@DIR@') printf 'Path=%s\n' "$DIR" ;;
+            'Icon=@ICON@') printf 'Icon=%s\n' "$DIR/icon.svg" ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done < "$DIR/cn-desktop-bridge.desktop.in" > "$target"
     chmod 755 "$target" 2>/dev/null || true
 }
 
@@ -89,8 +115,8 @@ echo "  1) 双击桌面上的「$TITLE」图标（或在应用菜单里搜「桥
 echo "  2) 窗口里会显示访问地址，并把每个请求、命令和执行结果实时打印出来"
 echo "  3) 不再需要时，在窗口里按 Ctrl+C 或直接关闭窗口"
 echo ""
-echo "注意：本服务不校验令牌，只接受内网来源；它等于本机的一个 shell，"
-echo "      请只在受控内网里打开，用完就关。"
+echo "注意：本服务不校验令牌，默认不限制来源 IP；它等于本机的一个 shell，"
+echo "      请只在可信网络里打开，用完就关。"
 echo ""
 if command -v firewall-cmd >/dev/null 2>&1; then
     echo "如果别的机器连不上，放行端口："

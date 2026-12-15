@@ -63,7 +63,7 @@
   <span class="tag on" id="state-tag">连接中…</span>
   <span class="tag" id="host-tag">{{HOSTNAME}}</span>
   <span style="flex:1"></span>
-  <span class="muted" style="font-size:12px">内网调试模式 · 无鉴权 · 窗口关闭即停止</span>
+  <span class="muted" style="font-size:12px">无鉴权 · 默认不限制来源 · 窗口关闭即停止</span>
 </header>
 
 <main>
@@ -71,8 +71,8 @@
     <div class="notice">
       <b>⚠</b>
       <div>
-        这个服务<b>不校验令牌</b>，只接受内网/本机来源；它等于本机的一个 shell，请只在受控内网里打开，
-        用完关闭目标机上的启动窗口。<br>
+        这个服务<b>不校验令牌</b>，默认不限制来源 IP；它等于本机的一个 shell，请只在可信网络里使用，
+        用完关闭目标机上的启动窗口；需要收紧时可在目标机配置 <code class="inline">allowed_clients</code>。<br>
         <span class="statusline" id="connect-status">正在连接目标机…</span>
       </div>
     </div>

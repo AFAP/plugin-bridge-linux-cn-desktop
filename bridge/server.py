@@ -37,7 +37,7 @@ from .util import as_bool, as_int, human_bytes, now_iso
 from .web import Dashboard, Favicon
 
 # 每个端点的手册信息（``/help`` 直接返回它，方便 AI 自举）
-# 注意：本服务不做鉴权，所有接口对内网来源开放。
+# 注意：本服务不做鉴权，所有接口对能连上端口的来源开放（可用 allowed_clients 收紧）。
 ROUTES = [
     ("GET", "/", "dashboard", "浏览器仪表盘", ""),
     ("GET", "/health", "health", "健康检查与服务身份", ""),
@@ -585,7 +585,7 @@ class BridgeApp(object):
             raise forbidden(
                 "来源地址不允许访问：{0}（{1}）".format(ctx.client, reason),
                 code="ip_not_allowed",
-                hint="在配置 allowed_clients 中加入该地址，或开启 allow_public",
+                hint="在配置 allowed_clients 中加入该地址，或改成 [\"*\"] 取消来源限制",
             )
         allowed, retry_after, _ = self.rate.check(ctx.client)
         if not allowed:
@@ -842,7 +842,7 @@ class BridgeApp(object):
             "ok": True,
             "service": "cn-desktop-bridge",
             "version": self.version,
-            "auth": "无（内网调试模式，仅限制来源网段）",
+            "auth": "无（默认不限制来源，可用 allowed_clients 收紧）",
             "response_format": "成功 {\"ok\": true, ...}；失败 {\"ok\": false, \"error\": {code, message, hint}}",
             "endpoints": endpoints,
         }

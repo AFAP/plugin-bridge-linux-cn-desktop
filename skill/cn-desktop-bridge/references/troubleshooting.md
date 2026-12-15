@@ -30,9 +30,9 @@ sudo iptables -S | head
 
 ### A2. 403 `ip_not_allowed`
 
-目标机只允许内网/本机来源。若跨网段/VPN 访问，需要用户在配置里加
-`allowed_clients`（如 `192.168.0.0/16`）或临时 `allow_public: true`（不推荐），
-然后重启服务（关窗口再开）。
+目标机配置了来源白名单（`allowed_clients` 非 `["*"]`），当前来源不在允许范围内。
+让用户在配置里加入本机地址/网段（如 `192.168.0.0/16`），或把 `allowed_clients` 设为 `["*"]`
+取消限制，然后重启服务（关窗口再开）。默认 `allowed_clients` 为 `["*"]`，不会返回这个错误。
 
 ### A3. 429 `rate_limited`
 
@@ -98,6 +98,15 @@ python3 -V
 - 没有 python3：`sudo apt install -y python3`（麒麟/ UOS），或 `sudo dnf install -y python3`。
 - 版本太低（如 3.5）：装 `python3.7+`（`sudo apt install python3.7` 或系统更新），
   不要动系统自带的 Python，避免搞坏桌面。
+- **终端里正常、双击图标却报找不到**：桌面图标启动的进程不读 `~/.bashrc`，PATH 比终端里短
+  （`python3` 在 `~/anaconda3/bin`、`/opt` 下自编译安装时最典型）。处理：
+  - 让目标机用户重跑 `sh install.sh`——它会把找到的解释器绝对路径写进桌面图标 `Exec=`
+    （`env CN_BRIDGE_PYTHON=/usr/bin/python3 /bin/sh .../start.sh`）；
+  - 或手动指定：`CN_BRIDGE_PYTHON=/usr/bin/python3 sh start.sh`。
+  新版 `start.sh` 会继续在 `/usr/local/bin`、`/usr/bin`、`~/.local/bin`、`/opt/python*/bin`、
+  `~/.pyenv/versions/*/bin` 里找，并在启动第一行打印 `使用解释器：...（Python x.y.z）`。
+- 判断顺序：先在**同一个终端**里 `sh start.sh` 看到 `使用解释器：` 那行，
+  再用桌面图标启动对比——两行的路径不同，就是 GUI PATH 的问题。
 
 ### B3. 端口被占用 `bind_failed`
 

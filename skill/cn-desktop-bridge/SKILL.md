@@ -172,7 +172,7 @@ python "<技能目录>\scripts\bridge.py" fs cat /etc/os-release
 |---|---|
 | `连不上桥接器` | 目标机窗口是否还开着？IP/端口对不对？防火墙？ |
 | 窗口里看不到请求 | 用户在 `--quiet` 模式，或客户端连到了别的机器 |
-| 403 / `ip_not_allowed` | 目标机只允许内网/指定网段，请用户放开或换网络 |
+| 403 / `ip_not_allowed` | 目标机设了 `allowed_clients` 白名单，请用户放开该来源或换网络 |
 | 429 `rate_limited` | 请求太密（默认 600 次/分钟），放慢节奏 |
 | `exit=127` | 命令不存在：先 `cheatsheet` 或 `exec "command -v xxx"` 确认路径 |
 | `exit=126` | 没执行权限：检查文件权限或 sudo |

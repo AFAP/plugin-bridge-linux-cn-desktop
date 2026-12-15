@@ -42,7 +42,7 @@ the service is gone — no daemon, no autostart, no forgotten listening port.
 │ Your machine (AI)  │ ───────────────────────▶ │ Target (UOS / Kylin)         │
 │ DeepSeek Harness   │   192.168.1.20:8767      │ foreground window service    │
 │ curl / scripts     │ ◀─────────────────────── │ shell / PTY / files / probe  │
-└────────────────────┘   JSON, no auth, LAN only  └──────────────┬───────────────┘
+└────────────────────┘  JSON, no auth, open sources  └──────────────┬───────────────┘
                                                                 │ live log
                                                          ┌──────▼──────┐
                                                          │  the window │
@@ -56,8 +56,8 @@ the service is gone — no daemon, no autostart, no forgotten listening port.
 ## 2. Features
 
 - 🪟 **Visible window, no background mode** — every request, command and result is printed
-  live; closing the window stops the service. **No authentication**: it is a LAN debugging
-  tool, protected by "private network + opened by hand".
+  live; closing the window stops the service. **No authentication and no source restriction
+  by default**: use it only on trusted networks, not as a permanent service.
 - ✅ **Zero dependency, single-folder deployment** — only Python 3.6+ (UOS 20 and Kylin V10
   ship 3.7). No pip, no internet, no root.
 - ✅ **Double-click to start** — `install.sh` creates a desktop icon; the window shows the
@@ -82,7 +82,8 @@ the service is gone — no daemon, no autostart, no forgotten listening port.
   Name        lab-pc
   Listen      http://0.0.0.0:8767  (reachable on the LAN)
   LAN address http://192.168.1.20:8767
-  Auth        none (LAN debugging mode: private sources only)
+  Sources     unrestricted (any IP; no auth, use only on trusted networks)
+  Auth        none
   Config      /home/user/.config/cn-desktop-bridge/config.json
   Log         /home/user/.config/cn-desktop-bridge/logs/bridge.log
   Audit       /home/user/.config/cn-desktop-bridge/logs/audit.jsonl
@@ -301,8 +302,8 @@ Config file: `~/.config/cn-desktop-bridge/config.json` (created on first start).
 |---|---|---|
 | `bind_host` | `0.0.0.0` | Listen address; use `127.0.0.1` for local-only |
 | `port` | `8767` | HTTP port (UDP discovery uses the same number) |
-| `allowed_clients` | `[]` | Empty = private/loopback only; accepts CIDRs |
-| `allow_public` | `false` | Allow non-private sources (not recommended) |
+| `allowed_clients` | `["*"]` | Unrestricted by default; `[]` = private/loopback only; or list CIDRs |
+| `allow_public` | `false` | Only when `allowed_clients` is empty: allow non-private sources |
 | `exec_enabled` / `sessions_enabled` / `fs_enabled` / `probe_enabled` | `true` | Feature switches |
 | `default_timeout` / `max_timeout` | `30` / `600` | Command timeout in seconds |
 | `max_output_bytes` | `2097152` | Per-stream output cap, truncated beyond |
@@ -345,7 +346,7 @@ Log directory: `~/.config/cn-desktop-bridge/logs/`
 |---|---|
 | Host cannot connect | Is the target window still open? `ss -lntp \| grep 8767` on `0.0.0.0`? Firewall? Same subnet? |
 | No requests in the window | Window open? Client pointing at the right IP/port? `--quiet` enabled? |
-| 403 `ip_not_allowed` | The target allows private ranges only; adjust the network or `allowed_clients` |
+| 403 `ip_not_allowed` | The target has an `allowed_clients` allowlist that excludes this source; adjust it or the network |
 | 429 `rate_limited` | Too many requests (default 600/min); slow down |
 | Double-click does nothing | `chmod +x *.sh`; mark the launcher trusted; run `sh start.sh` in a terminal |
 | `Python 3.6+ required` | `sudo apt install -y python3` / `sudo dnf install -y python3` |
@@ -356,19 +357,19 @@ Full guide: [skill/cn-desktop-bridge/references/troubleshooting.md](skill/cn-des
 
 ## 10. Security and compliance (read this)
 
-**The service has no authentication.** It is designed as a LAN debugging window that a
-human opens and closes:
+**The service has no authentication and, by default, no source restriction.** It is designed
+as a debugging window that a human opens and closes:
 
-- **Private/loopback sources only**; public sources need explicit `allow_public`;
+- **Any source that can reach the port may connect by default**; tighten with `allowed_clients`;
 - **No background, no autostart**: window open = service up, window closed = service gone;
 - Per-IP rate limiting; **file access is jailed** to the configured roots;
 - Audit log records commands and exit codes, **never command output**;
-- Tighten further with `allowed_clients` (CIDR allowlist) and `command_denylist`.
+- Optionally block risky commands with `command_denylist`; `--allow-clients` restricts at launch.
 
 Still be careful:
 
-- **Anyone on the same intranet can call it** (that is what "no auth" means); use it on
-  controlled networks only;
+- **Anyone on the same network can call it** (that is what "no auth, unrestricted sources"
+  means); use it on trusted networks only;
 - **Never** expose the port to the internet; do not leave it running unattended on shared machines;
 - Confirm destructive commands (`rm -rf`, `mkfs`, partition changes, stopping critical
   services) with a human before running them;
@@ -377,11 +378,12 @@ Still be careful:
 ## 11. FAQ
 
 **Q: Why no authentication?**
-A: It is a temporary tool for intranet adaptation debugging: a human opens the window and
-closes it when done. A token would turn "give the address to the AI" into a two-step
-operation. The boundary is "private network + manual switch", and the window prints every
-call so you can see what the AI did. If you need auth or a long-running service, use SSH
-plus an ops platform, or put an authenticating reverse proxy in front of the port.
+A: It is a temporary tool for domestic-desktop adaptation debugging: a human opens the
+window and closes it when done. A token would turn "give the address to the AI" into a
+two-step operation. The boundary is "opened and closed by hand"; sources are unrestricted by
+default (`allowed_clients` can restrict them), and the window prints every call so you can
+see what the AI did. If you need auth or a long-running service, use SSH plus an ops
+platform, or put an authenticating reverse proxy in front of the port.
 
 **Q: Why no background mode?**
 A: Background mode makes "a listening port I forgot about" the normal case — exactly what a

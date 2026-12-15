@@ -11,7 +11,7 @@
 * 没有后台模式、没有开机自启、没有守护进程；
 * 窗口里实时打印每一个收到的请求、命令正文和执行结果；
 * 关闭窗口（或 Ctrl+C）= 服务停止，不会留下"忘了关"的监听端口；
-* 不做鉴权，安全性靠「仅内网来源 + 用完就关」——内网调试工具，不作为生产服务。
+* 不做鉴权，默认不限制来源 IP；请只在可信网络使用，用完就关窗口——临时调试工具，不作为生产服务。
 
 常用命令：
 
@@ -83,6 +83,7 @@ def build_parser():
             "示例：\n"
             "  python3 bridge_server.py                 启动服务，窗口里实时显示请求\n"
             "  python3 bridge_server.py --port 8768     换端口\n"
+            "  python3 bridge_server.py --allow-clients 192.168.1.0/24  只允许指定来源\n"
             "  python3 bridge_server.py --status        查看当前是否在运行\n"
             "  python3 bridge_server.py --print-config  打印配置\n"
             "\n"
@@ -95,7 +96,21 @@ def build_parser():
     parser.add_argument("--name", metavar="NAME", help="服务名（默认取主机名）")
     parser.add_argument("--print-config", action="store_true", help="打印当前配置后退出")
     parser.add_argument("--status", action="store_true", help="查看运行状态")
-    parser.add_argument("--allow-public", action="store_true", help="允许非内网地址访问")
+    parser.add_argument(
+        "--allow-public",
+        action="store_true",
+        help="兼容旧配置：当 allowed_clients 为空时允许公网来源（默认已不限制来源）",
+    )
+    parser.add_argument(
+        "--allow-clients",
+        metavar="LIST",
+        help="只允许这些来源，逗号分隔的 IP/CIDR，覆盖配置 allowed_clients；例如 192.168.1.0/24,10.0.0.5",
+    )
+    parser.add_argument(
+        "--allow-any",
+        action="store_true",
+        help="显式取消来源限制（覆盖配置里的 allowed_clients；默认已不限制）",
+    )
     parser.add_argument("--no-discovery", action="store_true", help="关闭局域网 UDP 广播发现")
     parser.add_argument("--no-dashboard", action="store_true", help="关闭浏览器仪表盘")
     parser.add_argument("--no-fs", action="store_true", help="关闭文件读写接口")
@@ -130,6 +145,12 @@ def config_overrides(args):
         overrides["console_commands"] = False
     if args.allow_public:
         overrides["allow_public"] = True
+    if args.allow_clients:
+        rules = [item.strip() for item in str(args.allow_clients).split(",") if item.strip()]
+        if rules:
+            overrides["allowed_clients"] = rules
+    if args.allow_any:
+        overrides["allowed_clients"] = ["*"]
     return overrides
 
 
@@ -264,7 +285,8 @@ def write_connection_info(config, urls):
         lines.extend(["  " + url for url in urls])
     lines.append("  本机调试：http://127.0.0.1:{0}".format(config.port))
     lines.append("")
-    lines.append("注意：本服务不校验令牌，只接受内网来源；窗口关闭即停止。")
+    lines.append("来源限制：{0}".format(describe_access(config)))
+    lines.append("注意：本服务不校验令牌；窗口关闭即停止。")
     lines.append("")
     lines.append("本机快速验证：")
     lines.append("  curl {0}/health".format(target))
@@ -306,6 +328,19 @@ def resolve_urls(config, host, port):
 # ---------------------------------------------------------------------------
 
 
+def describe_access(config):
+    """把来源限制翻译成一句人话，显示在启动窗口里。"""
+    rules = list(config.allowed_clients or [])
+    wildcards = ("*", "0.0.0.0/0", "::/0")
+    if any(str(rule).strip() in wildcards for rule in rules):
+        return "不限制（允许任意 IP；无鉴权，请只在可信网络使用）"
+    if rules:
+        return "白名单：{0}".format("、".join(rules))
+    if config.allow_public:
+        return "内网 + 公网（allow_public=true）"
+    return "仅内网（10/8、172.16/12、192.168/16、本机）"
+
+
 def print_banner(config, urls, host, port, color=True, info_path=None):
     lines = [
         ("名称", config.display_name),
@@ -318,7 +353,8 @@ def print_banner(config, urls, host, port, color=True, info_path=None):
             lines.append(("", extra))
     lines.extend(
         [
-            ("鉴权", "无（内网调试模式：只允许内网来源）"),
+            ("来源限制", describe_access(config)),
+            ("鉴权", "无"),
             ("配置文件", config.path),
             ("日志", config.log_path),
             ("审计", config.audit_path),

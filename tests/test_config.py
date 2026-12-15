@@ -30,6 +30,8 @@ class TestDefaults(ConfigTestBase):
         config = Config.load(self.path, env={})
         self.assertEqual(config.port, 8767)
         self.assertEqual(config.bind_host, "0.0.0.0")
+        # 默认不限制来源 IP；需要时可用白名单收紧
+        self.assertEqual(config.allowed_clients, ["*"])
         self.assertTrue(config.exec_enabled)
         self.assertIn("~", config.fs_roots)
         self.assertEqual(DEFAULT_CONFIG["max_timeout"], 600)

@@ -103,7 +103,7 @@ class TestBasics(HttpBase):
         self.assertIn(("POST", "/exec"), paths)
         self.assertIn(("GET", "/probe"), paths)
         self.assertIn(("POST", "/sessions"), paths)
-        self.assertEqual(body["auth"], "无（内网调试模式，仅限制来源网段）")
+        self.assertEqual(body["auth"], "无（默认不限制来源，可用 allowed_clients 收紧）")
 
     def test_options_without_cors_is_forbidden(self):
         status, body = self.h.request("OPTIONS", "/exec")

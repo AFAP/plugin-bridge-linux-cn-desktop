@@ -8,8 +8,9 @@
 配置文件默认位置：``~/.config/cn-desktop-bridge/config.json``（遵循 ``XDG_CONFIG_HOME``），
 权限固定为 ``0600``。
 
-**本服务不做鉴权**：它是给内网调试用的显性窗口程序，谁能在窗口里看到地址，
-谁就能用。安全边界完全依赖「只监听内网来源 + 用完就关窗口」。
+**本服务不做鉴权**：它是显性窗口程序，谁能在窗口里看到地址，谁就能用。
+默认不限制来源 IP（``allowed_clients=["*"]``）；需要收紧时可改成网段白名单。
+安全边界主要依赖「显式启动窗口 + 用完就关窗口」。
 """
 
 import json
@@ -25,8 +26,8 @@ DEFAULT_CONFIG = {
     "name": "",  # 空 = 使用主机名
     "bind_host": "0.0.0.0",
     "port": 8767,
-    "allowed_clients": [],  # 为空 = 只允许内网/本机地址
-    "allow_public": False,  # 允许公网来源（调试用，不建议）
+    "allowed_clients": ["*"],  # ["*"] = 不限制来源（默认）；[] = 仅内网；其余 = IP/CIDR 白名单
+    "allow_public": False,  # 仅当 allowed_clients 为空时：允许内网之外的来源
     # --- 命令执行 ---
     "exec_enabled": True,
     "shell": "auto",  # auto | bash | sh

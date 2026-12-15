@@ -98,6 +98,18 @@ class TestParserDefaults(unittest.TestCase):
         self.assertFalse(overrides["console_requests"])
         self.assertFalse(overrides["console_commands"])
 
+    def test_allow_clients_override(self):
+        parser = bridge_server.build_parser()
+        args = parser.parse_args(["--allow-clients", "192.168.1.0/24, 10.0.0.5"])
+        overrides = bridge_server.config_overrides(args)
+        self.assertEqual(overrides["allowed_clients"], ["192.168.1.0/24", "10.0.0.5"])
+
+    def test_allow_any_override(self):
+        parser = bridge_server.build_parser()
+        args = parser.parse_args(["--allow-any"])
+        overrides = bridge_server.config_overrides(args)
+        self.assertEqual(overrides["allowed_clients"], ["*"])
+
     def test_no_daemon_or_token_flags(self):
         parser = bridge_server.build_parser()
         names = {action.dest for action in parser._actions}
@@ -109,6 +121,28 @@ class TestParserDefaults(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):
                 parser.parse_args(["--daemon"])
+
+
+class TestAccessDescription(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp(prefix="cnbridge-access-")
+        self.path = os.path.join(self.tmpdir, "config.json")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def test_default_is_unrestricted(self):
+        config = Config.load(self.path, env={})
+        self.assertEqual(config.allowed_clients, ["*"])
+        self.assertIn("不限制", bridge_server.describe_access(config))
+
+    def test_whitelist_description(self):
+        config = Config.load(self.path, env={}, overrides={"allowed_clients": ["192.168.1.0/24"]})
+        self.assertEqual(bridge_server.describe_access(config), "白名单：192.168.1.0/24")
+
+    def test_lan_only_description(self):
+        config = Config.load(self.path, env={}, overrides={"allowed_clients": []})
+        self.assertIn("仅内网", bridge_server.describe_access(config))
 
 
 if __name__ == "__main__":
