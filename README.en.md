@@ -78,7 +78,7 @@ the service is gone — no daemon, no autostart, no forgotten listening port.
 **Target machine: the window scrolls requests live**
 
 ```text
-── CN Desktop Bridge v1.1.0 ──────────────────────────────────────
+── CN Desktop Bridge v1.1.1 ──────────────────────────────────────
   Name        lab-pc
   Listen      http://0.0.0.0:8767  (reachable on the LAN)
   LAN address http://192.168.1.20:8767
@@ -165,8 +165,8 @@ git clone https://github.com/AFAP/plugin-bridge-linux-cn-desktop.git; powershell
 
 ```bash
 # 1) Copy the bundle over (USB stick, share, intranet download)
-tar -xzf cn-desktop-bridge-1.1.0.tar.gz
-cd cn-desktop-bridge-1.1.0
+tar -xzf cn-desktop-bridge-1.1.1.tar.gz
+cd cn-desktop-bridge-1.1.1
 
 # 2) Install the desktop icon (current user only, no root)
 sh install.sh
@@ -420,7 +420,7 @@ Module layers: entry `bridge_server.py` → config `bridge/config.py` → HTTP `
 → probe and knowledge `bridge/probe.py` + `bridge/knowledge.py`; all window output goes
 through `bridge/console.py`.
 
-Release flow: push a tag (e.g. `v1.1.0`) → GitHub Actions (`.github/workflows/release.yml`)
+Release flow: push a tag (e.g. `v1.1.1`) → GitHub Actions (`.github/workflows/release.yml`)
 runs tests and shellcheck → builds `cn-desktop-bridge-<version>.tar.gz` plus SHA-256 →
 publishes a Release; `workflow_dispatch` allows a manual run.
 

@@ -48,7 +48,7 @@ python "<技能目录>\scripts\bridge.py" selfcheck --target uos1
 `selfcheck` 输出两行 `✓` 才算通了：
 
 ```
-✓ 健康检查  lab-pc v1.1.0 · lab-pc
+✓ 健康检查  lab-pc v1.1.1 · lab-pc
 ✓ 接口检查  用户 user，能力：audit、dashboard、exec、fs、probe、stream
 ```
 

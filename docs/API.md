@@ -151,7 +151,7 @@ HTTP 与 UDP 同号不冲突，现场只需要记一个数字。
   "status": "ok",
   "service": "cn-desktop-bridge",
   "name": "lab-pc",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "hostname": "lab-pc",
   "platform": "linux",
   "uptime_s": 321.5,
@@ -167,7 +167,7 @@ HTTP 与 UDP 同号不冲突，现场只需要记一个数字。
   "ok": true,
   "service": "cn-desktop-bridge",
   "name": "lab-pc",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "hostname": "lab-pc",
   "platform": "linux",
   "python": "3.7.3",
@@ -515,7 +515,7 @@ data: {}
   "security": {"selinux": "disabled", "apparmor": null, "firewall": "ufw:inactive"},
   "locale": {"lang": "zh_CN.UTF-8", "lc_all": null, "language": "zh_CN:zh"},
   "notes": ["这是 deb 系系统：安装软件用 apt/dpkg，不要照抄 yum 命令。", "统信 UOS：版本号看 /etc/os-version 的 MinorVersion，或执行 uosinfo。", "…"],
-  "bridge": {"version": "1.1.0", "user": "user", "is_root": false, "listen": "0.0.0.0:8767"}
+  "bridge": {"version": "1.1.1", "user": "user", "is_root": false, "listen": "0.0.0.0:8767"}
 }
 ```
 

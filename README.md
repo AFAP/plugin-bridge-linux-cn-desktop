@@ -77,7 +77,7 @@
 **目标机：窗口里实时滚动请求流水**
 
 ```text
-── 国产桌面 AI 桥接器 v1.1.0 ────────────────────────────────────
+── 国产桌面 AI 桥接器 v1.1.1 ────────────────────────────────────
   名称        lab-pc
   监听        http://0.0.0.0:8767  （局域网可访问）
   局域网地址  http://192.168.1.20:8767
@@ -163,8 +163,8 @@ git clone https://github.com/AFAP/plugin-bridge-linux-cn-desktop.git; powershell
 
 ```bash
 # 1) 拷过去并解压（U 盘 / 共享目录 / 内网下载都行）
-tar -xzf cn-desktop-bridge-1.1.0.tar.gz
-cd cn-desktop-bridge-1.1.0
+tar -xzf cn-desktop-bridge-1.1.1.tar.gz
+cd cn-desktop-bridge-1.1.1
 
 # 2) 安装桌面图标（只写当前用户目录，不需要 root）
 sh install.sh
@@ -411,7 +411,7 @@ python tools/pack.py
 → 执行 `bridge/runner.py` / 会话 `bridge/sessions.py` / 文件 `bridge/fsapi.py`
 → 探测与知识库 `bridge/probe.py` + `bridge/knowledge.py`，窗口输出统一走 `bridge/console.py`。
 
-发布流程：打 tag（如 `v1.1.0`）→ GitHub Actions（`.github/workflows/release.yml`）
+发布流程：打 tag（如 `v1.1.1`）→ GitHub Actions（`.github/workflows/release.yml`）
 跑测试与 shellcheck → 生成 `cn-desktop-bridge-<版本>.tar.gz` 与 SHA-256 →
 自动发布 Release；也可在 Actions 页面手动 `Run workflow` 验证。
 

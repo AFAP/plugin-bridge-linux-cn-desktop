@@ -2,7 +2,7 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+## [1.1.1] - 2026-12-15
 
 ### 变更
 
@@ -96,5 +96,6 @@
     `probe`、`cheatsheet`、`exec`、`stream`、`batch`、`session`、`fs`、`raw`。
   - `scripts/install.ps1` 一键安装技能到 `~/.dsh/skills`。
 
+[1.1.1]: https://github.com/AFAP/plugin-bridge-linux-cn-desktop/releases/tag/v1.1.1
 [1.1.0]: https://github.com/AFAP/plugin-bridge-linux-cn-desktop/releases/tag/v1.1.0
 [1.0.0]: https://github.com/AFAP/plugin-bridge-linux-cn-desktop/releases/tag/v1.0.0

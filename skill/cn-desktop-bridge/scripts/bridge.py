@@ -37,7 +37,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 DEFAULT_PORT = 8767
 DISCOVERY_MAGIC = b"CNBRIDGE/1 DISCOVER"
 DISCOVERY_SERVICE = "cn-desktop-bridge"

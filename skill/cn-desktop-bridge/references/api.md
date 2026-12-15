@@ -18,7 +18,7 @@ GET <BASE>/health
 ```json
 {
   "ok": true, "status": "ok", "service": "cn-desktop-bridge",
-  "name": "lab-pc", "version": "1.1.0", "hostname": "lab-pc",
+  "name": "lab-pc", "version": "1.1.1", "hostname": "lab-pc",
   "platform": "linux", "uptime_s": 321.5, "started_at": "2026-11-22T17:00:00+08:00"
 }
 ```
